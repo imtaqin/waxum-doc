@@ -262,6 +262,8 @@ you can see which step stopped:
 | `connecting` | Establishing connection |
 | `waiting_for_qr` | Waiting for QR code scan |
 | `waiting_for_pair_code` | Waiting for pair code entry |
+| `passkey_required` | WhatsApp wants a passkey assertion before linking. See [Passkey Linking](#passkey-linking). Since v0.17.0. |
+| `passkey_confirmation_required` | The passkey was accepted; the pairing code waits for confirmation. Since v0.17.0. |
 | `connected` | Connected but not logged in |
 | `logged_in` | Fully authenticated |
 
@@ -359,6 +361,115 @@ field schema and the available platform values.
   "timeout_seconds": 60
 }
 ```
+
+---
+
+## Passkey Linking
+
+Since v0.17.0. Some accounts make WhatsApp ask for a passkey after the QR
+scan or pair code, before the new device may link. The session then moves to
+`passkey_required` and the `pair_passkey_request` event fires. Linking only
+finishes once a client sends back a WebAuthn assertion signed by a passkey
+already registered to the account.
+
+waxum does not hold that passkey. It passes WhatsApp's request out and the
+signed answer back in. The signing has to happen in a browser on an origin
+allowed for the request's relying party (`rp_id`, usually
+`web.whatsapp.com`): a page on your own domain cannot sign for it, because
+browsers refuse a passkey request for another site.
+
+### Flow
+
+1. Poll `GET .../passkey` (or listen for `pair_passkey_request`) until
+   `status` is `awaiting_response`.
+2. Sign `request_options_json` in a tab on `https://web.whatsapp.com` (see
+   the snippet below) and post the result to `POST .../passkey`.
+3. When `status` becomes `awaiting_confirmation`, check that `code` matches
+   the code on the phone, then call `POST .../passkey/confirm`. When
+   `skip_handoff_ux` is `true` (a re-link that WhatsApp already trusts),
+   waxum confirms on its own and you can skip this step.
+4. The session reaches `logged_in` as usual.
+
+A failure sets `status` to `failed` with `error`, and fires
+`pair_passkey_error`. WhatsApp sends a fresh request for the next attempt.
+
+### Get Pending Passkey Step
+
+```
+GET /api/v1/sessions/{session_id}/passkey
+```
+
+```json
+{
+  "status": "awaiting_response",
+  "rp_id": "web.whatsapp.com",
+  "request_options_json": "{\"challenge\":\"...\",\"rpId\":\"web.whatsapp.com\",...}",
+  "code": null,
+  "skip_handoff_ux": null,
+  "error": null,
+  "continuation": null
+}
+```
+
+| `status` | Meaning |
+|----------|---------|
+| `none` | Nothing pending |
+| `awaiting_response` | Waiting for the assertion |
+| `verifying` | Assertion sent, waiting for WhatsApp |
+| `awaiting_confirmation` | `code` is ready to confirm |
+| `failed` | Last attempt failed, see `error` |
+
+`request_options_json` is WhatsApp's `PublicKeyCredentialRequestOptions`,
+verbatim.
+
+### Submit the Assertion
+
+```
+POST /api/v1/sessions/{session_id}/passkey
+```
+
+The body is the `PublicKeyCredential` as `toJSON()` returns it, with
+base64url fields:
+
+```json
+{
+  "id": "credential-id",
+  "rawId": "base64url",
+  "type": "public-key",
+  "response": {
+    "clientDataJSON": "base64url",
+    "authenticatorData": "base64url",
+    "signature": "base64url",
+    "userHandle": "base64url-or-null"
+  }
+}
+```
+
+Returns `202`. `409` when no assertion is awaited or one is already being
+verified, `400` for a malformed body, `503` when the session has no running
+client.
+
+Signing in a `https://web.whatsapp.com` tab, from the browser console
+(Chrome 129+, Firefox 119+, Safari 18.4+ for the JSON helpers):
+
+```js
+const options = JSON.parse(REQUEST_OPTIONS_JSON);
+const credential = await navigator.credentials.get({
+  publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+});
+copy(JSON.stringify(credential.toJSON()));
+```
+
+Replace `REQUEST_OPTIONS_JSON` with the string from `GET .../passkey`, then
+send the copied JSON as the request body.
+
+### Confirm the Pairing Code
+
+```
+POST /api/v1/sessions/{session_id}/passkey/confirm
+```
+
+Returns `200`. `409` when no code is waiting for confirmation.
 
 ---
 
