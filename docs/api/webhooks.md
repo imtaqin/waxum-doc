@@ -226,6 +226,9 @@ breaker is currently OPEN — the entry stays queued in that case.
 | `qr_code` | QR code generated |
 | `pair_code` | Pair code generated |
 | `pairing_code_error` | A pair-code request failed. `data` has `error` (text), `rejection` (WhatsApp's refusal, e.g. `RateOverlimit`, or `null` when the failure was local), `throttled` (boolean) and `retry_after_seconds` (or `null`). Since v0.13.6; empty before. |
+| `pair_passkey_request` | WhatsApp wants a passkey assertion. `data` has `rp_id` and `request_options_json`. See [Passkey Linking](./sessions.md#passkey-linking). Since v0.17.0; empty before. |
+| `pair_passkey_confirmation` | The passkey was accepted. `data` has `code` and `skip_handoff_ux`. Since v0.17.0; empty before. |
+| `pair_passkey_error` | The passkey link failed. `data` has `error` and `continuation`. Since v0.17.0; empty before. |
 
 ### Group Events
 
