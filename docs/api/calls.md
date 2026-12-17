@@ -78,7 +78,8 @@ POST /api/v1/sessions/{session_id}/calls/ring
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `to` | string | Yes | Recipient phone number or full JID |
+| `to` | string | One of `to` / `call_id` | Recipient phone number or full JID to dial |
+| `call_id` | string | One of `to` / `call_id` | Accepted inbound call to attach to, see [Attach to an inbound call](#attach-to-an-inbound-call) |
 | `kind` | string | No | `"audio"` (default) or `"video"` |
 | `call_id` | string | No | Custom call id. Omit to auto-generate |
 
@@ -411,6 +412,27 @@ blob describing the media format:
 `video` / `video_encoding` / `frame_format` reflect the requested
 `kind`; with `kind=av` you get `"video": true`,
 `"video_encoding": "h264_annexb"`, `"frame_format": "tagged"`.
+
+### Attach to an inbound call
+
+Since v0.18.0. Accept the call with `POST .../calls/accept` (without
+`text` or `audio_url`), then open the socket with the same `call_id` the
+`incoming_call` webhook gave you:
+
+```
+GET /api/v1/sessions/{session_id}/calls/media/ws?call_id=<call_id>&kind=audio
+```
+
+Attaching never dials. The `call_started` frame carries
+`"direction": "inbound"` and no `to`, and the audio format is the same as
+below. Peer audio received before you attached is dropped. Closing the
+socket ends the call. Only `kind=audio` is supported here.
+
+| Status | When |
+|--------|------|
+| `400` | Both or neither of `to` / `call_id`, or `kind=av` with `call_id` |
+| `404` | Unknown call, outbound or ringing call, not accepted yet, or already attached |
+| `409` | The call is playing an automated `text` / `audio_url` answer |
 
 ### `kind=audio` — audio only (original format, unchanged)
 

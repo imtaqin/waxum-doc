@@ -50,6 +50,20 @@ POST /api/v1/sessions/{session_id}/webhooks
 
 ---
 
+### Webhooks on a private network
+
+Webhook URLs must resolve to a public address. Since v0.18.0 you can allow
+named private networks, for a receiver on the same LAN:
+
+```bash
+WAXUM_PRIVATE_WEBHOOK_CIDRS=192.168.0.0/16,10.0.0.0/8
+```
+
+It applies to webhook registration and delivery only; media-by-URL, link
+previews and the Cloud API calls stay strict. Link-local addresses
+(including the cloud metadata address `169.254.169.254`) stay blocked even
+with a catch-all range. Unset by default.
+
 ## List Webhooks
 
 Get all webhooks for a session.
