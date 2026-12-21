@@ -138,6 +138,7 @@ const config: Config = {
             { label: 'Contacts', to: '/docs/api/contacts' },
             { label: 'Media', to: '/docs/api/media' },
             { label: 'Calls', to: '/docs/api/calls' },
+            { label: 'Messaging Bridge', to: '/docs/api/bridge' },
           ],
         },
         {
