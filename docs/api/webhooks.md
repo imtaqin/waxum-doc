@@ -434,6 +434,52 @@ option they chose:
 Before v0.13.1 these replies arrived as `message_type: "unknown"` with
 `text: null`.
 
+### Reactions, edits and deletes (v0.18.0+)
+
+A reaction, an edit and a delete-for-everyone arrive as `message` events of
+their own. `message_id` is the id of that event; the message it applies to
+is named separately, so you can update the right row in your own storage:
+
+| `message_type` | Target field | Also carries |
+|---|---|---|
+| `reaction` | `reacted_message_id` | `text` is the emoji; an empty string means the reaction was removed |
+| `edit` | `edited_message_id` | the new `text`, `caption`, `media_mimetype` and `media` |
+| `revoke` | `revoked_message_id` | nothing else; the target was deleted for everyone |
+
+```json
+{
+  "event": "message",
+  "data": {
+    "message_id": "3EB0A1B2C3D4E5F60718",
+    "message_type": "edit",
+    "edited_message_id": "3EB0D7A57AA45E7D72FE2B",
+    "text": "see you at 4pm",
+    "from": "628123456789@s.whatsapp.net",
+    "chat": "628123456789@s.whatsapp.net",
+    "is_from_me": false
+  }
+}
+```
+
+All three fields are present on every `message` event and are `null` when
+they do not apply, or when the sender's message carried no target key.
+
+A delete-for-me made on another of your devices is a separate event,
+`delete_message_for_me_update`:
+
+```json
+{
+  "event": "delete_message_for_me_update",
+  "data": {
+    "chat_jid": "628123456789@s.whatsapp.net",
+    "participant_jid": null,
+    "message_id": "3EB0D7A57AA45E7D72FE2B",
+    "from_me": false,
+    "delete_media": true
+  }
+}
+```
+
 ### Location Message (v0.6.2+)
 
 When `message_type` is `location` or a live location is received, the
