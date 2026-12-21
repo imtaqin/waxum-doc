@@ -126,6 +126,7 @@ const config: Config = {
             { label: 'Installation', to: '/docs/installation' },
             { label: 'Getting Started', to: '/docs/getting-started' },
             { label: 'Authentication', to: '/docs/authentication' },
+            { label: 'Console', to: '/docs/console' },
             { label: 'Dashboard', to: '/docs/dashboard' },
           ],
         },

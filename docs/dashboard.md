@@ -1,5 +1,5 @@
 ---
-sidebar_position: 4
+sidebar_position: 5
 description: Use Waxum's built-in Swagger UI at /swagger-ui to browse and test every REST endpoint, backed by a live OpenAPI JSON spec.
 keywords:
   - Swagger UI
