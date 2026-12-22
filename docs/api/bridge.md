@@ -61,7 +61,7 @@ one text frame:
 
 | Field | Meaning |
 |---|---|
-| `from` | Who wrote it. In a direct chat it equals `chat`. |
+| `from` | Who wrote it - your own id for messages you send. In a direct chat with someone else it equals `chat`, and the `:<device>` suffix is kept unless `BRIDGE_STRIP_DEVICE` is set. |
 | `chat` | The chat it arrived in. Differs from `from` only in a group, where it is the `@g.us` JID. |
 | `content` | The text, or the caption of a media message. |
 | `id` | WhatsApp message id. |
@@ -89,6 +89,35 @@ When a send fails, the socket stays open and the bridge answers with:
 ```json
 { "type": "error", "to": "628123456789@s.whatsapp.net", "error": "Session not connected" }
 ```
+
+## Forwarding rules
+
+What the bridge pushes to its clients is configured on the waxum process with
+environment variables, read at startup:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `BRIDGE_INCLUDE_OWN_MESSAGES` | `false` | also forward messages sent by the session itself |
+| `BRIDGE_OWN_PREFIXES` | empty | when set, an own message is forwarded only if it starts with one of these comma-separated prefixes. Messages from other people are unaffected |
+| `BRIDGE_IGNORE_PREFIXES` | empty | never forward a message, own or not, that starts with one of these prefixes |
+| `BRIDGE_IGNORE_REPLIES` | `false` | never forward a message that quotes another one (a reply) |
+| `BRIDGE_STRIP_DEVICE` | `false` | drop the `:<device>` part of the sender JID (`628111:31@lid` becomes `628111@lid`) - it identifies one device of the account, not the account |
+
+Prefix matching is case-insensitive and ignores leading whitespace.
+
+By default only messages from other people cross the bridge. Forwarding the
+session's own messages lets you talk to the agent from the paired account's
+own phone:
+
+```
+BRIDGE_INCLUDE_OWN_MESSAGES=1
+BRIDGE_OWN_PREFIXES=@bot,/bot
+```
+
+Now `@bot summarize today's mail` reaches the agent while ordinary chatting
+does not. An agent's answer is an own message too, and it usually carries no
+prefix, so it is not fed back into the agent; if your agent marks its replies
+(for example `[bot] ...`), put that marker in `BRIDGE_IGNORE_PREFIXES` as well.
 
 ## Notes
 
