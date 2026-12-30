@@ -393,6 +393,20 @@ browsers refuse a passkey request for another site.
 A failure sets `status` to `failed` with `error`, and fires
 `pair_passkey_error`. WhatsApp sends a fresh request for the next attempt.
 
+Since v0.20.0 a step that can no longer finish also fails instead of
+staying in `verifying`:
+
+- The connection dropped. The passkey exchange belongs to the connection
+  that started it, so the step ends with it.
+- WhatsApp did not answer the assertion within
+  `PASSKEY_VERIFY_TIMEOUT_SECS` (default `30`, `0` turns the limit off).
+  Pairing restarts and the session shows a new QR code; scan it and send
+  the passkey result right away.
+- The QR codes ran out. The session returns to `waiting_for_qr`.
+
+While a passkey step is pending, a rotating QR code no longer moves the
+session from `passkey_required` back to `waiting_for_qr`.
+
 ### Get Pending Passkey Step
 
 ```
