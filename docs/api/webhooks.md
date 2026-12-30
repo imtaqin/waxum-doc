@@ -235,7 +235,7 @@ breaker is currently OPEN — the entry stays queued in that case.
 | `presence` | Contact online/offline status |
 | `chat_presence` | Typing indicator |
 | `connected` | Connected to WhatsApp |
-| `disconnected` | Disconnected from WhatsApp |
+| `disconnected` | Disconnected from WhatsApp. Since v0.20.0, when the client of a linked session stops on its own, `data` has `forced_by: "client_stopped"` and `reason`. waxum does not reconnect that session by itself: call `POST /api/v1/sessions/{session_id}/connect`. |
 | `logged_out` | Logged out from WhatsApp |
 | `qr_code` | QR code generated |
 | `pair_code` | Pair code generated |
